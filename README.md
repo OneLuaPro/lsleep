@@ -10,16 +10,19 @@ Because sometimes, you just want sleep.
 
 ```lua
 local lsleep = require 'lsleep'
-lsleep(3) -- wait three seconds. Argument must be integer.
+lsleep(3) -- wait three seconds, short form of lsleep.sleep(3).
 
 local sleep  = lsleep.sleep
 local usleep = lsleep.usleep
 
 sleep(1) -- wait one second.
-usleep(2.5 * 1000000) -- wait 25_000_000 µs (2.5 seconds)
+sleep(0.05) -- wait 50 milliseconds.
+usleep(2.5 * 1000000) -- wait 2_500_000 µs (2.5 seconds)
 ```
 
-**Note:** Original documentation for `lsleep:usleep (wait)` is somewhat erroneous. Argument `wait` counts in microseconds and not in units of 100 nanoseconds.
+`sleep` counts in seconds, `usleep` in microseconds. Both accept fractions. Negative values do not wait. An argument that is not a number raises an error. The longest wait is about 24 days.
+
+**Note:** The original version of `sleep` accepts whole seconds only and returns immediately for a value such as `0.05` or `1.5`.
 
 ## Building and Installing lsleep
 
@@ -49,6 +52,14 @@ cmake --install . --config Release
 ```
 
 Replace `<arch>` with your desired architecture. Available architectures with selected `Visual Studio 17 2022` generator are `Win32`, `x64`, `ARM` and `ARM64`. lsleep documentation is available in `<lua_install_dir>/share/doc/lsleep` after install.
+
+### Test
+
+```cmd
+lua test\test_lsleep.lua
+```
+
+The test uses the installed lsleep and takes about six seconds.
 
 ## License
 

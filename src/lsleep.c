@@ -8,13 +8,12 @@ Because sometimes, you just want sleep.
 #ifdef _WINDLL
 #include <windows.h>
 #define  DLL __declspec(dllexport)
-#define sleep Sleep
-#define S_TICKS 1000
 #else
-#include <unistd.h>
+#include <errno.h>
+#include <time.h>
 #define  DLL //empty
-#define S_TICKS 1
 #endif
+#include <math.h>
 #include <lua.h>
 #include <lauxlib.h>
 #include <lualib.h>
@@ -22,52 +21,79 @@ Because sometimes, you just want sleep.
 #define LSLEEP_LIBNAME "lsleep"
 #define LSLEEP_VERSION "lsleep 1.0.5"
 
+// Longest wait in seconds (about 24 days). It fits into the DWORD of Sleep()
+// in milliseconds and stays away from INFINITE.
+#define MAX_WAIT 2147483.0
+
+/* Returns the time to wait in seconds. The argument counts `per_second` units
+   per second. The leading table of lsleep(n) and lsleep:sleep(n) is skipped.
+   Negative values and NaN do not wait. */
+static double check_wait(lua_State *L, double per_second){
+	int arg = lua_istable(L, 1) ? 2 : 1;
+	double wait = (double) luaL_checknumber(L, arg) / per_second;
+	if (wait > MAX_WAIT) return MAX_WAIT;
+	if (wait > 0.0) return wait;
+	return 0.0;
+}
+
+#ifndef _WINDLL
+static void wait_seconds(double wait){
+	struct timespec ts;
+	ts.tv_sec = (time_t) wait;
+	ts.tv_nsec = (long) ((wait - (double) ts.tv_sec) * 1e9);
+	while (nanosleep(&ts, &ts) == -1 && errno == EINTR) {}
+}
+#endif
+
 /***
+Short form of `lsleep.sleep`.
 @function lsleep
-@param[type=number] wait The number of seconds to wait.
-Calls `lsleep.sleep`
-@see lsleep:sleep
+@param[type=number] wait The number of seconds to wait, with fractions.
+@see lsleep.sleep
 */
-
-///@type lsleep
 
 /***
-Blocks execution of your Lua script for `wait` X 100 nanoseconds (NT) (1/10,000,000th) of a second.
+Blocks execution of your Lua script for `wait` microseconds.
+Negative values do not wait. The longest wait is about 24 days.
+Raises an error if `wait` is not a number.
 @function usleep
-@param[type=number] wait The number of NT to wait.
+@param[type=number] wait The number of microseconds to wait.
+@usage lsleep.usleep(2500) -- 2.5 milliseconds
 */
-
+static int lsleep_usleep(lua_State *L){
+	double wait = check_wait(L, 1e6);
 #ifdef _WINDLL
-int lsleep_usleep(lua_State *L ) 
-{ 
-	__int64 usec;
-    HANDLE timer; 
-    LARGE_INTEGER ft; 
+	HANDLE timer;
+	LARGE_INTEGER ft;
 
-	usec = (__int64) lua_tonumber(L,1);
-    ft.QuadPart = -(10*usec); // neg is relative
+	ft.QuadPart = -(__int64) (wait * 1e7); // 100 ns units, neg is relative
 
-    timer = CreateWaitableTimer(NULL, TRUE, NULL); 
-    SetWaitableTimer(timer, &ft, 0, NULL, NULL, 0); 
-    WaitForSingleObject(timer, INFINITE); 
-    CloseHandle(timer);
+	timer = CreateWaitableTimer(NULL, TRUE, NULL);
+	SetWaitableTimer(timer, &ft, 0, NULL, NULL, 0);
+	WaitForSingleObject(timer, INFINITE);
+	CloseHandle(timer);
+#else
+	wait_seconds(wait);
+#endif
 	return 0;
 }
-#else
-static int lsleep_usleep(lua_State *L){
-	long usecs = lua_tointeger(L, -1);
-	usleep(usecs);
-	return 0;  
-}
 
-#endif
 /***
 Blocks execution of your Lua script for `wait` seconds.
+On Windows the time is rounded up to whole milliseconds.
+Negative values do not wait. The longest wait is about 24 days.
+Raises an error if `wait` is not a number.
 @function sleep
-@param[type=number] wait The number of seconds to wait.
+@param[type=number] wait The number of seconds to wait, with fractions.
+@usage lsleep.sleep(0.05) -- 50 milliseconds
 */
 static int lsleep_sleep(lua_State *L){
-	sleep((long) lua_tointeger(L, -1) * S_TICKS);
+	double wait = check_wait(L, 1.0);
+#ifdef _WINDLL
+	Sleep((DWORD) ceil(wait * 1000.0));
+#else
+	wait_seconds(wait);
+#endif
 	return 0;
 }
 

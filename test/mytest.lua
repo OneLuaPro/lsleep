@@ -4,7 +4,7 @@ local usleep = ls.usleep
 local args = {...}
 
 if #args == 0 then
-   print("Usage: lua mytest.lua <wait_seconds_as_integer>")
+   print("Usage: lua mytest.lua <wait_seconds>")
    os.exit(1)
 end
 
