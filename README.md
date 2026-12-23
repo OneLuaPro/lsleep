@@ -28,7 +28,7 @@ usleep(2.5 * 1000000) -- wait 2_500_000 µs (2.5 seconds)
 
 ### Prerequisites
 
-lsleep with CMake Support relies on an installation of [Lua with CMake Support](https://github.com/KritzelKratzel/lua#readme). The same toolchain which has been used with *Lua with CMake Support* is required. lsleep gets all necessary path, header and library information from CMake `liblua` package data and will be installed automatically into the right directory locations - no hassle with `package.path` settings anymore.
+lsleep with CMake Support relies on an installation of [Lua with CMake Support](https://github.com/OneLuaPro/lua#readme). The same toolchain which has been used with *Lua with CMake Support* is required. lsleep gets all necessary path, header and library information from CMake `liblua` package data and will be installed automatically into the right directory locations - no hassle with `package.path` settings anymore.
 
 ### Build and Install
 
@@ -37,7 +37,7 @@ Open `Developer Command Prompt for VS 2022` and change drive and directory. Down
 ```cmd
 c:
 cd c:\Temp
-git clone https://github.com/KritzelKratzel/lsleep
+git clone https://github.com/OneLuaPro/lsleep
 cd lsleep
 ```
 
